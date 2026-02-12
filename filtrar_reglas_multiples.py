@@ -135,7 +135,7 @@ def filtrar_por_palabra(archivo_entrada, archivo_salida, palabra_busqueda, titul
 
 if __name__ == "__main__":
     # Configuración de archivos
-    archivo_entrada = "rules-2025_12_09-18_09.tsv"
+    archivo_entrada = "rules-2026.02.12-14.04.tsv"
     
     print("=" * 60)
     print("Filtrador de reglas - Búsquedas múltiples en Bot Says")
