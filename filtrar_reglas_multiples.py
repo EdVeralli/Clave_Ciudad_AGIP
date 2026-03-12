@@ -7,6 +7,7 @@ y generar archivos CSV y Excel separados por cada búsqueda.
 Búsquedas actuales:
 - "boti" (case-insensitive)
 - "miba" (case-insensitive)
+- "Suscripciones BA" (case-insensitive)
 """
 
 import csv
@@ -135,7 +136,7 @@ def filtrar_por_palabra(archivo_entrada, archivo_salida, palabra_busqueda, titul
 
 if __name__ == "__main__":
     # Configuración de archivos
-    archivo_entrada = "rules-2026.02.12-14.04.tsv"
+    archivo_entrada = "rules-2026.03.12-15.40.tsv"
     
     print("=" * 60)
     print("Filtrador de reglas - Búsquedas múltiples en Bot Says")
@@ -150,7 +151,12 @@ if __name__ == "__main__":
     print("\n🔍 Filtrando: 'MIBA'")
     print("-" * 60)
     filtrar_por_palabra(archivo_entrada, "reglas_miba.csv", "miba", "Reglas MIBA")
-    
+
+    # Filtro 3: Suscripciones BA
+    print("\n🔍 Filtrando: 'Suscripciones BA'")
+    print("-" * 60)
+    filtrar_por_palabra(archivo_entrada, "reglas_suscripciones_ba.csv", "Suscripciones BA", "Suscripciones BA")
+
     print("\n" + "=" * 60)
-    print("Proceso completado - 2 filtros ejecutados")
+    print("Proceso completado - 3 filtros ejecutados")
     print("=" * 60)
