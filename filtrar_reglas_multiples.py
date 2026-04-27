@@ -8,46 +8,54 @@ Búsquedas actuales:
 - "boti" (case-insensitive)
 - "miba" (case-insensitive)
 - "Suscripciones BA" (case-insensitive)
+- "Descubrir BA" o "DescubrirBA" (case-insensitive, con o sin espacio)
+- "?" con o sin espacio antes (regex: [ ]?[?])
 """
 
 import csv
+import re
 import sys
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
-def filtrar_por_palabra(archivo_entrada, archivo_salida, palabra_busqueda, titulo_excel):
+def filtrar_por_palabra(archivo_entrada, archivo_salida, palabra_busqueda, titulo_excel, patron_regex=None):
     """
     Filtra las filas del archivo TSV que contengan una palabra específica en Bot Says
     y las escribe en un CSV separado por punto y coma.
-    
+
     Args:
         archivo_entrada: Ruta al archivo TSV de entrada
         archivo_salida: Ruta al archivo CSV de salida
         palabra_busqueda: Palabra a buscar en Bot Says (case-insensitive)
         titulo_excel: Título para la hoja de Excel
+        patron_regex: Patrón regex opcional. Si se provee, se usa en lugar de búsqueda simple.
     """
     filas_filtradas = []
     nombres_columnas = []
-    
+
     # Intentar diferentes codificaciones
     codificaciones = ['utf-8', 'latin-1', 'windows-1252', 'iso-8859-1']
     archivo_leido = False
     encoding_usado = None
-    
+
     # Leer el archivo TSV
     for encoding in codificaciones:
         try:
             with open(archivo_entrada, 'r', encoding=encoding) as f:
                 # Usar csv.DictReader para leer el TSV con nombres de columnas
                 lector = csv.DictReader(f, delimiter='\t')
-                
+
                 # Guardar los nombres de las columnas
                 nombres_columnas = lector.fieldnames
-                
+
                 # Filtrar filas que contengan la palabra de búsqueda en Bot Says
                 for fila in lector:
-                    bot_says = fila.get('Bot Says', '').lower()
-                    if palabra_busqueda.lower() in bot_says:
+                    bot_says = fila.get('Bot Says', '')
+                    if patron_regex:
+                        coincide = bool(re.search(patron_regex, bot_says, re.IGNORECASE))
+                    else:
+                        coincide = palabra_busqueda.lower() in bot_says.lower()
+                    if coincide:
                         filas_filtradas.append(fila)
                 
                 archivo_leido = True
@@ -58,19 +66,19 @@ def filtrar_por_palabra(archivo_entrada, archivo_salida, palabra_busqueda, titul
             # Intentar con la siguiente codificación
             continue
         except FileNotFoundError:
-            print(f"✗ Error: No se encuentra el archivo '{archivo_entrada}'")
+            print(f"[ERROR] Error: No se encuentra el archivo '{archivo_entrada}'")
             sys.exit(1)
         except Exception as e:
-            print(f"✗ Error al leer el archivo: {e}")
+            print(f"[ERROR] Error al leer el archivo: {e}")
             sys.exit(1)
     
     if not archivo_leido:
-        print(f"✗ Error: No se pudo leer el archivo con ninguna codificación probada")
+        print(f"[ERROR] Error: No se pudo leer el archivo con ninguna codificación probada")
         sys.exit(1)
     
-    print(f"✓ Archivo leído correctamente: {archivo_entrada}")
-    print(f"✓ Codificación detectada: {encoding_usado}")
-    print(f"✓ Total de filas encontradas con '{palabra_busqueda}': {len(filas_filtradas)}")
+    print(f"[OK] Archivo leído correctamente: {archivo_entrada}")
+    print(f"[OK] Codificación detectada: {encoding_usado}")
+    print(f"[OK] Total de filas encontradas con '{palabra_busqueda}': {len(filas_filtradas)}")
     
     # Columnas que queremos en el output
     columnas_output = ['Active', 'Topic path', 'Name', 'Bot Says']
@@ -88,16 +96,16 @@ def filtrar_por_palabra(archivo_entrada, archivo_salida, palabra_busqueda, titul
                 escritor = csv.DictWriter(f, fieldnames=columnas_output, delimiter=';')
                 escritor.writeheader()
                 escritor.writerows(filas_filtradas_reducidas)
-                print(f"✓ Archivo generado correctamente: {archivo_salida}")
+                print(f"[OK] Archivo generado correctamente: {archivo_salida}")
             else:
-                print(f"⚠ No se encontraron filas con '{palabra_busqueda}' en Bot Says")
+                print(f"[WARN] No se encontraron filas con '{palabra_busqueda}' en Bot Says")
                 # Crear archivo vacío con solo encabezados
                 escritor = csv.DictWriter(f, fieldnames=columnas_output, delimiter=';')
                 escritor.writeheader()
-                print(f"✓ Archivo CSV vacío generado: {archivo_salida}")
+                print(f"[OK] Archivo CSV vacío generado: {archivo_salida}")
                 
     except Exception as e:
-        print(f"✗ Error al escribir el archivo: {e}")
+        print(f"[ERROR] Error al escribir el archivo: {e}")
         sys.exit(1)
     
     # Crear archivo Excel con los mismos datos
@@ -128,35 +136,45 @@ def filtrar_por_palabra(archivo_entrada, archivo_salida, palabra_busqueda, titul
         sheet.column_dimensions['D'].width = 80
         
         wb.save(archivo_excel)
-        print(f"✓ Archivo Excel generado correctamente: {archivo_excel}")
+        print(f"[OK] Archivo Excel generado correctamente: {archivo_excel}")
         
     except Exception as e:
-        print(f"✗ Error al crear el archivo Excel: {e}")
+        print(f"[ERROR] Error al crear el archivo Excel: {e}")
         # No hacemos sys.exit() porque el CSV ya se creó correctamente
 
 if __name__ == "__main__":
     # Configuración de archivos
-    archivo_entrada = "rules-2026.03.12-15.40.tsv"
+    archivo_entrada = "rules-2026.04.27-13.42.tsv"
     
     print("=" * 60)
     print("Filtrador de reglas - Búsquedas múltiples en Bot Says")
     print("=" * 60)
     
     # Filtro 1: Boti
-    print("\n🔍 Filtrando: 'Boti'")
+    print("\n>> Filtrando: 'Boti'")
     print("-" * 60)
     filtrar_por_palabra(archivo_entrada, "reglas_boti.csv", "boti", "Reglas Boti")
     
     # Filtro 2: MIBA
-    print("\n🔍 Filtrando: 'MIBA'")
+    print("\n>> Filtrando: 'MIBA'")
     print("-" * 60)
     filtrar_por_palabra(archivo_entrada, "reglas_miba.csv", "miba", "Reglas MIBA")
 
     # Filtro 3: Suscripciones BA
-    print("\n🔍 Filtrando: 'Suscripciones BA'")
+    print("\n>> Filtrando: 'Suscripciones BA'")
     print("-" * 60)
     filtrar_por_palabra(archivo_entrada, "reglas_suscripciones_ba.csv", "Suscripciones BA", "Suscripciones BA")
 
+    # Filtro 4: Descubrir BA / DescubrirBA
+    print("\n>> Filtrando: 'Descubrir BA' / 'DescubrirBA'")
+    print("-" * 60)
+    filtrar_por_palabra(archivo_entrada, "reglas_descubrir_ba.csv", "Descubrir BA", "Descubrir BA", patron_regex=r'descubrir\s?ba')
+
+    # Filtro 5: Signo de interrogación simple (no doble)
+    print("\n>> Filtrando: '?' simple (excluye ??)")
+    print("-" * 60)
+    filtrar_por_palabra(archivo_entrada, "reglas_interrogacion_simple.csv", "?", "Interrogacion Simple", patron_regex=r'(?<!\?)[ ]?\?(?!\?)')
+
     print("\n" + "=" * 60)
-    print("Proceso completado - 3 filtros ejecutados")
+    print("Proceso completado - 5 filtros ejecutados")
     print("=" * 60)
