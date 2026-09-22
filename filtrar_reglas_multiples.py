@@ -6,9 +6,10 @@ y generar archivos CSV y Excel separados por cada búsqueda.
 
 Búsquedas actuales:
 - "boti" (case-insensitive)
-- "miba" (case-insensitive)
+- "MiBa" (case-insensitive, con separadores: "mi ba", "mi-ba", salto de linea; mismo patron que filtrar_miba.py)
 - "Suscripciones BA" (case-insensitive)
 - "Descubrir BA" o "DescubrirBA" (case-insensitive, con o sin espacio)
+- "Clave Ciudad" (case-insensitive)
 - "?" con o sin espacio antes (regex: [ ]?[?])
 """
 
@@ -17,6 +18,9 @@ import re
 import sys
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
+
+from utils_reglas import resolver_entrada, ruta_salida
+from filtrar_miba import PATRON_MIBA
 
 def filtrar_por_palabra(archivo_entrada, archivo_salida, palabra_busqueda, titulo_excel, patron_regex=None):
     """
@@ -42,6 +46,8 @@ def filtrar_por_palabra(archivo_entrada, archivo_salida, palabra_busqueda, titul
     for encoding in codificaciones:
         try:
             with open(archivo_entrada, 'r', encoding=encoding) as f:
+                # Reiniciar por si una codificacion anterior fallo a mitad de lectura
+                filas_filtradas = []
                 # Usar csv.DictReader para leer el TSV con nombres de columnas
                 lector = csv.DictReader(f, delimiter='\t')
 
@@ -143,38 +149,43 @@ def filtrar_por_palabra(archivo_entrada, archivo_salida, palabra_busqueda, titul
         # No hacemos sys.exit() porque el CSV ya se creó correctamente
 
 if __name__ == "__main__":
-    # Configuración de archivos
-    archivo_entrada = "rules-2026.04.27-13.42.tsv"
-    
     print("=" * 60)
     print("Filtrador de reglas - Búsquedas múltiples en Bot Says")
     print("=" * 60)
+
+    # Entrada: --input o el rules-*.tsv más reciente. Salidas con la fecha del TSV.
+    archivo_entrada, fecha_input = resolver_entrada("Corre los 6 filtros de reglas sobre un TSV")
     
     # Filtro 1: Boti
     print("\n>> Filtrando: 'Boti'")
     print("-" * 60)
-    filtrar_por_palabra(archivo_entrada, "reglas_boti.csv", "boti", "Reglas Boti")
+    filtrar_por_palabra(archivo_entrada, ruta_salida("reglas_boti", fecha_input), "boti", "Reglas Boti")
     
     # Filtro 2: MIBA
     print("\n>> Filtrando: 'MIBA'")
     print("-" * 60)
-    filtrar_por_palabra(archivo_entrada, "reglas_miba.csv", "miba", "Reglas MIBA")
+    filtrar_por_palabra(archivo_entrada, ruta_salida("reglas_miba", fecha_input), "MiBa", "Reglas MIBA", patron_regex=PATRON_MIBA)
 
     # Filtro 3: Suscripciones BA
     print("\n>> Filtrando: 'Suscripciones BA'")
     print("-" * 60)
-    filtrar_por_palabra(archivo_entrada, "reglas_suscripciones_ba.csv", "Suscripciones BA", "Suscripciones BA")
+    filtrar_por_palabra(archivo_entrada, ruta_salida("reglas_suscripciones_ba", fecha_input), "Suscripciones BA", "Suscripciones BA")
 
     # Filtro 4: Descubrir BA / DescubrirBA
     print("\n>> Filtrando: 'Descubrir BA' / 'DescubrirBA'")
     print("-" * 60)
-    filtrar_por_palabra(archivo_entrada, "reglas_descubrir_ba.csv", "Descubrir BA", "Descubrir BA", patron_regex=r'descubrir\s?ba')
+    filtrar_por_palabra(archivo_entrada, ruta_salida("reglas_descubrir_ba", fecha_input), "Descubrir BA", "Descubrir BA", patron_regex=r'descubrir\s?ba')
 
-    # Filtro 5: Signo de interrogación simple (no doble)
+    # Filtro 5: Clave Ciudad
+    print("\n>> Filtrando: 'Clave Ciudad'")
+    print("-" * 60)
+    filtrar_por_palabra(archivo_entrada, ruta_salida("reglas_clave_ciudad", fecha_input), "Clave Ciudad", "Clave Ciudad")
+
+    # Filtro 6: Signo de interrogación simple (no doble)
     print("\n>> Filtrando: '?' simple (excluye ??)")
     print("-" * 60)
-    filtrar_por_palabra(archivo_entrada, "reglas_interrogacion_simple.csv", "?", "Interrogacion Simple", patron_regex=r'(?<!\?)[ ]?\?(?!\?)')
+    filtrar_por_palabra(archivo_entrada, ruta_salida("reglas_interrogacion_simple", fecha_input), "?", "Interrogacion Simple", patron_regex=r'(?<!\?)[ ]?\?(?!\?)')
 
     print("\n" + "=" * 60)
-    print("Proceso completado - 5 filtros ejecutados")
+    print("Proceso completado - 6 filtros ejecutados")
     print("=" * 60)

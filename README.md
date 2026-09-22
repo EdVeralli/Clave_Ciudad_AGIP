@@ -1,136 +1,52 @@
-# Clave Ciudad AGIP - Filtrador de Intenciones
+# Clave Ciudad AGIP - Filtros de reglas del chatbot
 
-## 📋 Descripción
+Scripts en Python que leen el export de reglas conversacionales del chatbot (archivos `rules-*.tsv`) y listan las reglas cuyo campo `Bot Says` menciona algo puntual (Boti, MiBA, Clave Ciudad, etc.). Cada filtro genera un **CSV** (separado por `;`, UTF-8 con BOM para Excel) y un **XLSX** con las columnas `Active`, `Topic path`, `Name` y `Bot Says`.
 
-Script en Python para detectar y enlistar todas las intenciones conversacionales donde se mencione "Clave Ciudad" en un sistema de chatbot. El proyecto analiza archivos TSV de reglas conversacionales y extrae aquellas que hacen referencia a la Clave Ciudad de AGIP (Administración Gubernamental de Ingresos Públicos de Buenos Aires).
+## Requisitos
 
-## 🎯 Objetivo
-
-Identificar todas las intenciones del chatbot que requieren o mencionan la **Clave Ciudad** (credencial necesaria para realizar trámites en la web de AGIP) para facilitar su análisis, documentación y mantenimiento.
-
-## ✨ Características
-
-- ✅ Búsqueda automática de "Clave Ciudad" en el campo `Bot Says` de las reglas
-- ✅ Soporte para múltiples codificaciones (UTF-8, Latin-1, Windows-1252, ISO-8859-1)
-- ✅ Generación de **dos formatos de salida**:
-  - **CSV** con separador punto y coma (`;`) y BOM UTF-8 para compatibilidad con Excel
-  - **XLSX** con formato profesional (encabezados con estilo, columnas ajustadas)
-- ✅ Extracción de solo 4 columnas relevantes: `Active`, `Topic path`, `Name`, `Bot Says`
-- ✅ Manejo robusto de errores y mensajes informativos
-
-## 📦 Requisitos
-
-```bash
+```powershell
 pip install openpyxl
 ```
 
-## 🚀 Uso
+## Cómo correrlos
 
-### Ejecución Básica
+Desde PowerShell, siempre parado en la carpeta del proyecto:
 
-```bash
-python filtrar_clave_ciudad.py
+```powershell
+cd "C:\GCBA\Clave_Ciudad_AGIP"
+python filtrar_miba.py
 ```
 
-### Configuración de Archivos
+- **Sin argumentos**, cada script usa el `rules-*.tsv` **más reciente** de la carpeta (según la fecha del nombre, no la fecha de modificación del archivo).
+- Para usar otro TSV: `python filtrar_miba.py --input rules-2026.07.16-15.57.tsv`
+- Al arrancar, el script informa qué TSV está usando y su fecha.
+- La salida lleva la fecha del TSV usado: `rules-2026.09.22-12.35.tsv` → `reglas_miba_2026-09-22.csv` / `.xlsx`. Así no se pisan resultados de distintos exports.
 
-Por defecto, el script busca:
-- **Entrada**: `rules-2025.10.28-13.55.tsv`
-- **Salida CSV**: `reglas_clave_ciudad.csv`
-- **Salida Excel**: `reglas_clave_ciudad.xlsx`
+## Scripts
 
-Para cambiar estos archivos, edita las variables en la sección `if __name__ == "__main__"`:
+| Script | Busca en `Bot Says` | Salida |
+|---|---|---|
+| `filtrar_boti.py` | `boti` | `reglas_boti_<fecha>` |
+| `filtrar_miba.py` | `MiBa`, también con separador: `mi ba`, `mi-ba`, `mi_ba`, `mi.ba` o salto de línea entre "mi" y "ba" (excluye casos como "mi barrio") | `reglas_miba_<fecha>` |
+| `filtrar_clave_ciudad.py` | `clave ciudad` | `reglas_clave_ciudad_<fecha>` |
+| `filtrar_elegi_letra.py` | `Elegí la letra` / `Elegí una letra` | `reglas_elegi_letra_<fecha>` |
+| `filtrar_gcaba_historico.py` | `gcaba_historico` | `reglas_gcaba_historico_<fecha>` |
+| `filtrar_reglas_multiples.py` | Corre 6 filtros juntos: Boti, MiBa, Suscripciones BA, Descubrir BA, Clave Ciudad y `?` simple | un archivo por filtro, con fecha |
 
-```python
-archivo_entrada = "tu_archivo.tsv"
-archivo_salida = "tu_salida.csv"
+Todas las búsquedas ignoran mayúsculas/minúsculas. `utils_reglas.py` tiene las funciones comunes (elegir el TSV de entrada y armar el nombre de salida con la fecha).
+
+## TSV en el repo
+
+En el repo se mantienen **solo los 3 TSV más recientes**. `rules-*.tsv` está en `.gitignore`, así que cada TSV nuevo se agrega a mano y se saca el más viejo (queda en el disco, solo sale del repo):
+
+```powershell
+cd "C:\GCBA\Clave_Ciudad_AGIP"
+git add -f rules-AAAA.MM.DD-HH.MM.tsv
+git rm --cached rules-<el_mas_viejo_del_repo>.tsv
+git commit -m "Actualiza TSV de entrada"
+git push
 ```
 
-## 📊 Formato de Salida
-
-### Columnas incluidas:
-
-| Columna | Descripción |
-|---------|-------------|
-| `Active` | Estado de la regla (true/false) |
-| `Topic path` | Ruta jerárquica del tema |
-| `Name` | Nombre identificador de la regla |
-| `Bot Says` | Respuesta del bot que contiene "Clave Ciudad" |
-
-### Ejemplo de salida:
-
-```
-Active;Topic path;Name;Bot Says
-true;Desarrollo humano/Inclusión social;DH07CUX02 SAP;Para hacer el trámite necesitás tu Clave Ciudad Nivel 2...
-```
-
-## 🔍 Funcionamiento
-
-1. **Lectura del TSV**: Intenta leer el archivo con diferentes codificaciones hasta encontrar la correcta
-2. **Filtrado**: Busca "clave ciudad" (case-insensitive) en el campo `Bot Says`
-3. **Generación CSV**: Crea archivo con UTF-8-BOM para compatibilidad con Excel
-4. **Generación Excel**: Crea archivo `.xlsx` con formato profesional:
-   - Encabezados con fondo azul (#4472C4) y texto blanco
-   - Columnas con anchos optimizados
-   - Formato limpio y legible
-
-## 📈 Salida del Script
-
-```
-============================================================
-Filtrador de reglas - Búsqueda: 'clave ciudad' en Bot Says
-============================================================
-✓ Archivo leído correctamente: rules-2025.10.28-13.55.tsv
-✓ Codificación detectada: latin-1
-✓ Total de filas encontradas con 'clave ciudad': 42
-✓ Archivo generado correctamente: reglas_clave_ciudad.csv
-✓ Archivo Excel generado correctamente: reglas_clave_ciudad.xlsx
-============================================================
-Proceso completado
-============================================================
-```
-
-## 🛠️ Estructura del Código
-
-```python
-filtrar_clave_ciudad(archivo_entrada, archivo_salida)
-    ├── Detección automática de codificación
-    ├── Lectura y filtrado de datos
-    ├── Generación de CSV (con UTF-8-BOM)
-    └── Generación de Excel (con formato)
-```
-
-## 📝 Notas Técnicas
-
-- **Codificación**: El script prueba automáticamente UTF-8, Latin-1, Windows-1252 e ISO-8859-1
-- **UTF-8-BOM**: El CSV incluye BOM para que Excel reconozca correctamente los caracteres especiales (tildes, ñ, emojis)
-- **Búsqueda case-insensitive**: Detecta "Clave Ciudad", "clave ciudad", "CLAVE CIUDAD", etc.
-
-## 🤝 Contexto
-
-Este proyecto forma parte del análisis de conversaciones del chatbot del Gobierno de la Ciudad de Buenos Aires (BA), específicamente para identificar todos los flujos conversacionales que involucran la **Clave Ciudad de AGIP**.
-
-### ¿Qué es la Clave Ciudad?
-
-La Clave Ciudad es una credencial de seguridad que permite a los contribuyentes realizar trámites online en la web de AGIP, como:
-- Declaraciones juradas de Ingresos Brutos
-- Consultas de deuda
-- Gestión de servicios tributarios
-- Y otros trámites relacionados con impuestos de la Ciudad de Buenos Aires
-
-## 📄 Licencia
-
-Este proyecto está bajo licencia [especificar licencia].
-
-## 👤 Autor
+## Autor
 
 EdVeralli
-
-## 🔗 Enlaces Relacionados
-
-- [AGIP - Clave Ciudad](https://claveciudad.agip.gob.ar/)
-- [Buenos Aires Ciudad - Obtención Clave Ciudad](https://buenosaires.gob.ar/tramites/obtencion-clave-ciudad)
-
----
-
-**Última actualización**: Octubre 2025

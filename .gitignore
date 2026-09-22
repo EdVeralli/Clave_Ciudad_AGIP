@@ -1,0 +1,14 @@
+# TSV de entrada: en el repo solo se mantienen los 3 mas recientes.
+# Se agregan a mano con "git add -f" (ver README).
+rules-*.tsv
+rules-*.___tsv
+
+# Configuracion local de Claude Code (permisos de esta maquina)
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc
+
+# Archivo basura que crea Windows al redirigir a "nul" desde bash
+nul

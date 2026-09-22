@@ -10,6 +10,8 @@ import sys
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
+from utils_reglas import resolver_entrada, ruta_salida
+
 # Texto a buscar (en minúsculas para comparación case-insensitive)
 TEXTO_BUSCAR = "gcaba_historico"
 
@@ -35,6 +37,8 @@ def filtrar_gcaba_historico(archivo_entrada, archivo_salida):
     for encoding in codificaciones:
         try:
             with open(archivo_entrada, 'r', encoding=encoding) as f:
+                # Reiniciar por si una codificacion anterior fallo a mitad de lectura
+                filas_filtradas = []
                 lector = csv.DictReader(f, delimiter='\t')
                 nombres_columnas = lector.fieldnames
 
@@ -124,13 +128,13 @@ def filtrar_gcaba_historico(archivo_entrada, archivo_salida):
 
 
 if __name__ == "__main__":
-    # Configuración de archivos
-    archivo_entrada = "rules-2026.07.16-15.57.tsv"
-    archivo_salida = "reglas_gcaba_historico.csv"
-
     print("=" * 60)
     print("Filtrador de reglas - Búsqueda: 'gcaba_historico' en Bot Says")
     print("=" * 60)
+
+    # Entrada: --input o el rules-*.tsv más reciente. Salida con la fecha del TSV.
+    archivo_entrada, fecha_input = resolver_entrada("Filtra reglas con 'gcaba_historico' en Bot Says")
+    archivo_salida = ruta_salida("reglas_gcaba_historico", fecha_input)
 
     filtrar_gcaba_historico(archivo_entrada, archivo_salida)
 

@@ -10,6 +10,8 @@ import sys
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
+from utils_reglas import resolver_entrada, ruta_salida
+
 def filtrar_clave_ciudad(archivo_entrada, archivo_salida):
     """
     Filtra las filas del archivo TSV que contengan "clave ciudad" en Bot Says
@@ -31,6 +33,8 @@ def filtrar_clave_ciudad(archivo_entrada, archivo_salida):
     for encoding in codificaciones:
         try:
             with open(archivo_entrada, 'r', encoding=encoding) as f:
+                # Reiniciar por si una codificacion anterior fallo a mitad de lectura
+                filas_filtradas = []
                 # Usar csv.DictReader para leer el TSV con nombres de columnas
                 lector = csv.DictReader(f, delimiter='\t')
                 
@@ -128,13 +132,13 @@ def filtrar_clave_ciudad(archivo_entrada, archivo_salida):
         # No hacemos sys.exit() porque el CSV ya se creó correctamente
 
 if __name__ == "__main__":
-    # Configuración de archivos
-    archivo_entrada = "rules-2025.10.28-13.55.tsv"
-    archivo_salida = "reglas_clave_ciudad.csv"
-    
     print("=" * 60)
     print("Filtrador de reglas - Búsqueda: 'clave ciudad' en Bot Says")
     print("=" * 60)
+
+    # Entrada: --input o el rules-*.tsv más reciente. Salida con la fecha del TSV.
+    archivo_entrada, fecha_input = resolver_entrada("Filtra reglas con 'clave ciudad' en Bot Says")
+    archivo_salida = ruta_salida("reglas_clave_ciudad", fecha_input)
     
     filtrar_clave_ciudad(archivo_entrada, archivo_salida)
     
